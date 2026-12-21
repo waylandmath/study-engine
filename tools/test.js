@@ -20,7 +20,7 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i] === '--type') only = args[++i];
   else course = path.resolve(args[i]);
 }
-const files = ['engine/core.js', 'engine/plot.js', 'engine/checkers.js', 'engine/ineq.js'].map(f => path.join(ENGINE, f))
+const files = ['engine/core.js', 'engine/plot.js', 'engine/checkers.js', 'engine/ineq.js', 'engine/figure.js'].map(f => path.join(ENGINE, f))
   .concat(fs.readdirSync(path.join(ENGINE, 'library')).filter(f => f.endsWith('.js')).sort().map(f => path.join(ENGINE, 'library', f)));
 if (course && fs.existsSync(path.join(course, 'extra'))) files.push(...fs.readdirSync(path.join(course, 'extra')).filter(f => f.endsWith('.js')).sort().map(f => path.join(course, 'extra', f)));
 const code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n') + '\nreturn { TYPES, makeProblem };';

@@ -13,7 +13,7 @@ This writes into the course repo:
 import json, os, shutil, subprocess, sys, html
 
 ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENGINE_FILES = ['engine/core.js', 'engine/plot.js', 'engine/checkers.js', 'engine/ineq.js']
+ENGINE_FILES = ['engine/core.js', 'engine/plot.js', 'engine/checkers.js', 'engine/ineq.js', 'engine/figure.js']
 
 
 def library_files():

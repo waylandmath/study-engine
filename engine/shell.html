@@ -75,6 +75,13 @@ svg.graph{width:100%;height:auto;display:block}
 .gd{fill:var(--ink)}
 .go{fill:var(--card);stroke:var(--ink);stroke-width:2}
 .sh{fill:var(--sel);opacity:.24}
+svg.fig{width:100%;max-width:360px;height:auto;display:block;overflow:visible}
+.fl{stroke:var(--ink);stroke-width:2.2;fill:none;stroke-linejoin:round}.fl.dash{stroke-dasharray:6 4;stroke-width:1.6}
+.ft,.fr,.fa{stroke:var(--ink);fill:none}.ft{stroke-width:1.6}.fr{stroke-width:1.4}.fa{stroke-width:1.2}
+.fdot{fill:var(--ink)}.fig.grid .fdot{fill:var(--muted)}.fig.grid .fl{stroke-width:2.6}
+.flab{font-size:16px;line-height:26px;text-align:center;color:var(--ink);white-space:nowrap}.flab.sm{font-size:13px;line-height:24px}
+.fv{fill:var(--ink);font-size:14px;font-weight:700}
+.circ.col{display:flex;flex-direction:column;gap:4px;margin:4px 0 0}
 .gb{fill:none;stroke:var(--ink);stroke-width:2.4}
 .gb.dash{stroke-dasharray:7 5}
 small.muted{color:var(--muted);font-size:13.5px}
@@ -98,7 +105,7 @@ small.muted{color:var(--muted);font-size:13.5px}
 .keys{display:flex;flex-wrap:wrap;gap:6px}
 .keys button{min-width:48px;min-height:40px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:17px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
-.seg button{min-width:84px;min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:6px 14px;font-size:17px}
+.seg button{text-align:left;min-width:84px;min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:6px 14px;font-size:17px}
 .seg button[aria-pressed=true]{border-color:var(--sel);background:var(--selbg);color:var(--sel);font-weight:700}
 .gopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}
 .gopts button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 6px 4px;position:relative;text-align:left}
@@ -390,7 +397,7 @@ function paperItem({ p }, num) {
   const parts = p.parts.map((x, i) => {
     const lab = single && GENERIC.test(x.label.replace(/<[^>]+>/g, '').trim()) ? '' : `<span class="pl">${single ? '' : String.fromCharCode(97 + i) + '. '}${x.label}${x.hint && x.kind !== 'graphs' && !/comma|separated|points|answers|±|one inequality/.test(x.hint) ? ` <small>(${x.hint})</small>` : ''}</span>`;
     if (x.kind === 'graphs') return `<div class="pp gp">${lab ? '' : ''}<div class="blank">${(x.options.find(o => o.v === x.ans) || x.options[0]).html}</div></div>`;
-    if (x.kind === 'choice') return `<div class="pp">${lab} <span class="circ">${x.options.map(o => `<span>${o.html}</span>`).join('')}</span></div>`;
+    if (x.kind === 'choice') return `<div class="pp">${lab} <span class="circ${x.options.some(o => o.html.replace(/<[^>]+>/g, '').length > 24) ? ' col' : ''}">${x.options.map(o => `<span>${o.html}</span>`).join('')}</span></div>`;
     if (x.kind === 'multi') return `<div class="pp">${lab} <span class="circ">${x.options.map(o => `<span>${o.html}</span>`).join('')}</span></div>`;
     return lab ? `<div class="pp">${lab}</div>` : '';
   }).join('');
