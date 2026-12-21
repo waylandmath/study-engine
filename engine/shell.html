@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="{{SEARCH}}">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eee8dc,#14171c);--ink:light-dark(#2a2a28,#ebe7de);--muted:light-dark(#6f6a60,#a9a59c);
+--band:light-dark(#34506e,#253a52);--bandink:#ffffff;--accent:light-dark(#c8662b,#ec8c4f);
+--panel:light-dark(#e8e1d3,#1c2027);--card:light-dark(#f8f4ea,#1e232b);--line:light-dark(#dcd4c4,#303744);
+--good:light-dark(#2d7447,#6fcf97);--goodbg:light-dark(#e2ecdb,#18301f);--bad:light-dark(#ad3a20,#ff9278);--badbg:light-dark(#f5e1d6,#3a1d16);
+--grid:light-dark(#ddd5c6,#2c3340);--sel:light-dark(#34506e,#9db7d6);--selbg:light-dark(#e1e4e3,#243246)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.band{background:var(--band);color:var(--bandink)}
+.band .in{max-width:1240px;margin:0 auto;padding:28px 20px 0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:4px 0 22px}
+.lede{margin:0 0 22px;opacity:.9;max-width:62ch}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:transparent;color:var(--bandink);padding:10px 16px 12px;border-radius:12px 12px 0 0;min-height:44px;text-align:left;line-height:1.2;opacity:.85}
+.tabs button b{display:block;font-size:13px;font-weight:400;opacity:.85}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs button:hover{opacity:1}
+main{max-width:1240px;margin:0 auto;padding:24px 20px 40px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:28px;align-items:start}
+.types{display:flex;flex-direction:column;gap:6px;position:sticky;top:16px}
+.types h3{font-size:13.5px;color:var(--muted);font-weight:700}
+.ty{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;background:transparent;border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:44px}
+.ty:hover{background:var(--panel)}
+.ty[aria-current=true]{background:var(--selbg);border-color:var(--sel)}
+.ty .n{font-weight:700;line-height:1.25}
+.ty .s{grid-column:1;font-size:13.5px;color:var(--muted);line-height:1.3}
+.ty .w{grid-column:1;display:flex;align-items:center;gap:8px;margin-top:5px}
+.ty .bar{flex:1;height:7px;border-radius:9px;background:var(--line);overflow:hidden;max-width:150px}
+.ty .bar i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.ty .pc{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ty.mix{border-color:var(--accent)}
+.ty.mix[aria-current=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ty.mix[aria-current=true] .s,.ty.mix[aria-current=true] .c{color:#fff;opacity:.92}
+.grp{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.grp h3{margin:0 0 2px 12px}
+.gn.src{margin-top:14px;font-style:italic}
+.gn{margin:-2px 12px 4px;font-size:13px;color:var(--muted);line-height:1.35}
+.kick{margin:0 0 2px!important;font-size:13px!important;font-weight:700;color:var(--accent)!important}
+.pill{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:1px 9px;background:var(--panel);color:var(--muted)}
+.pill.big{background:var(--accent);color:#fff}
+.ty .c{grid-row:1/3;grid-column:2;align-self:center;font-size:13px;color:var(--good);font-weight:700;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px clamp(16px,3vw,32px) 28px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+.head h2{margin:0;font-size:26px;line-height:1.15}
+.head p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:9px 16px;min-height:44px;font-weight:700}
+.btn:hover:not(:disabled){border-color:var(--sel)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--band);border-color:var(--band);color:#fff}
+.btn.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.prompt{font-size:18px}
+.prompt .katex-display{margin:.6em 0 .4em;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.prompt .katex-display>.katex{font-size:1.3em}
+.gwrap{max-width:430px;margin:8px 0 6px}
+svg.graph{width:100%;height:auto;display:block}
+.gg{stroke:var(--grid);stroke-width:1}
+.ga{stroke:var(--ink);stroke-width:1.4}
+.gl{fill:var(--muted);font-size:10px;font-family:inherit}
+.gc{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round}
+.gm{fill:var(--ink)}
+.gd{fill:var(--ink)}
+.go{fill:var(--card);stroke:var(--ink);stroke-width:2}
+.sh{fill:var(--sel);opacity:.24}
+.gb{fill:none;stroke:var(--ink);stroke-width:2.4}
+.gb.dash{stroke-dasharray:7 5}
+small.muted{color:var(--muted);font-size:13.5px}
+.vt{border-collapse:collapse;margin:6px 0 4px;font-size:17px}
+.vt th,.vt td{border:1px solid var(--line);padding:5px 12px;text-align:center;min-width:40px}
+.vt th{background:var(--panel);font-weight:700}
+.fon{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px}
+.fc{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);display:flex;flex-direction:column;justify-content:center;min-height:120px}
+.fc b{font-size:15px}
+.pairs{font-size:18px;line-height:1.9;padding:6px 2px}
+.fc .katex-display{margin:.4em 0}
+.gt{fill:var(--ink);font-size:13px;font-weight:700;font-family:inherit;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.parts{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.part{display:grid;grid-template-columns:190px minmax(0,1fr);gap:6px 16px;align-items:start}
+.part>.lab{padding-top:10px;font-weight:700}
+.part>.lab small{display:block;font-weight:400;color:var(--muted);font-size:13.5px}
+.ctl{display:flex;flex-direction:column;gap:6px}
+.ctl input{width:100%;max-width:420px;font-size:18px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
+.ctl input.ok{border-color:var(--good)}.ctl input.bad{border-color:var(--bad)}
+.pv{font-size:15px;color:var(--muted);min-height:1.4em}
+.keys{display:flex;flex-wrap:wrap;gap:6px}
+.keys button{min-width:48px;min-height:40px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:17px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-width:84px;min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:6px 14px;font-size:17px}
+.seg button[aria-pressed=true]{border-color:var(--sel);background:var(--selbg);color:var(--sel);font-weight:700}
+.gopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}
+.gopts button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 6px 4px;position:relative;text-align:left}
+.gopts button b{position:absolute;top:6px;left:9px;font-size:15px;background:var(--card);padding:0 5px;border-radius:5px;z-index:1}
+.gopts button[aria-pressed=true]{border-color:var(--sel);background:var(--selbg)}
+.fb{font-size:15.5px;border-radius:8px;padding:6px 10px;display:none}
+.fb.ok{display:block;color:var(--good);background:var(--goodbg)}
+.fb.bad{display:block;color:var(--bad);background:var(--badbg)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+.acts .note{font-size:13.5px;color:var(--muted)}
+.box{margin-top:16px;border-radius:12px;padding:12px 16px;border:1px solid var(--line)}
+.box h4{margin:0 0 6px;font-size:15px}
+.hints ol{margin:0;padding-left:1.3em}.hints li{margin:4px 0}
+.result{margin-top:16px;font-weight:700;font-size:18px;border-radius:12px;padding:12px 16px;display:none;align-items:center;gap:14px;flex-wrap:wrap}
+.result.ok{display:flex;background:var(--goodbg);color:var(--good)}
+.result.bad{display:flex;background:var(--badbg);color:var(--bad)}
+.sol{background:var(--panel)}
+.sol p{margin:6px 0}.sol ol{margin:6px 0;padding-left:1.3em}.sol .small{font-size:14px;color:var(--muted)}
+.sol svg.graph{max-width:380px;margin-top:6px}
+.signs{display:flex;align-items:center;gap:0;margin:8px 0;flex-wrap:wrap}
+.signs .sg{min-width:54px;text-align:center;font-weight:700;padding:4px 0;border-bottom:3px solid}
+.signs .pos{color:var(--good)}.signs .neg{color:var(--bad)}
+.signs .sz{padding:0 6px;font-size:15px}
+details.how{margin-top:20px;font-size:15px;color:var(--muted)}
+details.how summary{cursor:pointer;min-height:32px}
+details.how table{border-collapse:collapse}details.how td{padding:3px 14px 3px 0}
+details.how code{font-size:15px;color:var(--ink);background:var(--panel);padding:1px 6px;border-radius:5px}
+.soon{max-width:720px}
+.soon h2{font-size:28px;margin:0 0 6px}
+.soon ul{columns:2;column-gap:28px;padding-left:1.2em}
+.soon li{margin:4px 0;break-inside:avoid}
+.tag{display:inline-block;background:var(--accent);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;margin-bottom:10px}
+.foot{max-width:1240px;margin:0 auto;padding:18px 20px 32px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media(max-width:860px){
+ .layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .types{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+ .types h3,.gn{display:none}
+ .grp{display:contents}
+ .ty{flex:none;width:210px;border-color:var(--line);scroll-snap-align:start}
+ .part{grid-template-columns:minmax(0,1fr)}.part>.lab{padding-top:0}
+ .soon ul{columns:1}
+}
+@media(prefers-reduced-motion:no-preference){.result.ok{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.97);opacity:.4}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>{{TITLE}}</h1>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Units"></nav>
+</div></header>
+<main id="main"><p>Loading…</p></main>
+<footer class="foot">{{FOOTER}}</footer>
+<script src="katex/katex.min.js" defer></script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+const COURSE = /*COURSE*/;
+</script>
+<script>
+{
+/* Units, weights and groups come from the course's course.json (injected as COURSE by tools/build.py). */
+const UNITS = COURSE.units.map(u => ({ ...u, types: (u.groups || []).flatMap(g => g.ids).map(id => { if (!TYPES[id]) throw new Error('Unknown problem type ' + id); return TYPES[id]; }) })).map(u => u.types.length ? u : { ...u, types: null });
+const PH = { num: 'e.g. 3 or -2/3', list: 'e.g. -2, 1, 4', expr: 'e.g. -2x^5', interval: 'e.g. (-inf, 2] U [5, inf)', point: 'e.g. (2, -3)', ineq1: 'e.g. x >= 5', ineqs: 'e.g. x^2+y^2<=9, y<x+1', points: 'e.g. (1, -3), (5, 5)', exact: 'e.g. 4 + sqrt(13), 4 - sqrt(13)' };
+let S = { unit: (UNITS.find(u => u.id === COURSE.start && u.types) || UNITS.find(u => u.types)).id, mix: true, type: '', seed: 0, vals: {}, hints: 0, tries: 0, sol: false, done: false, missed: false, tally: {} };
+let prob = null;
+const cfg = () => UNITS.find(u => u.id === S.unit);
+const total = () => Object.values(cfg().pts).reduce((s, v) => s + v, 0);
+const pct = id => Math.round(cfg().pts[id] / total() * 100);
+function weightedType() {
+  const P = cfg().pts, ids = Object.keys(P); let r = Math.random() * total();
+  for (const id of ids) { r -= P[id]; if (r < 0) return id; }
+  return ids[0];
+}
+const $ = s => document.querySelector(s);
+const main = $('#main');
+
+function typeset(root) {
+  if (!window.katex) return;
+  root.querySelectorAll('.m').forEach(el => {
+    if (el.dataset.k) return;
+    try { katex.render(el.textContent, el, { throwOnError: false, displayMode: el.classList.contains('d') }); el.dataset.k = 1; } catch (e) {}
+  });
+}
+function unit() { return UNITS.find(u => u.id === S.unit); }
+function typeDef() { return TYPES[S.type]; }
+
+function renderTabs() {
+  $('#tabs').innerHTML = UNITS.map(u => `<button role="tab" id="tab-${u.id}" data-u="${u.id}" aria-selected="${u.id === S.unit}">${u.tab}<b>${u.name}</b></button>`).join('');
+}
+function render() {
+  renderTabs();
+  const u = unit();
+  if (!u.types) {
+    main.innerHTML = `<section class="soon"><span class="tag">Coming soon</span><h2>${u.tab}: ${u.name}</h2><p>Problem types planned for this unit:</p><ul>${(u.planned || []).map(p => `<li>${p}</li>`).join('')}</ul><p>For now, try ${UNITS.filter(x => x.types).map(x => `<button class="btn" data-u="${x.id}">${x.tab}: ${x.name}</button>`).join(' ')}</p></section>`;
+    return;
+  }
+  main.innerHTML = `<div class="layout"><nav class="types" id="types" aria-label="Problem types"></nav><article class="card" id="card"></article></div>`;
+  renderTypes();
+  if (!prob || !u.types.some(t => t.id === S.type)) newProblem(); else renderCard();
+}
+function renderTypes() {
+  const C = cfg(), types = unit().types, mx = Math.max(...Object.values(C.pts));
+  const row = t => {
+    const c = S.tally[t.id], g = C.groups.find(g => g.ids.includes(t.id));
+    const bar = g.shared ? '' : `<span class="w"><span class="bar"><i style="width:${C.pts[t.id] / mx * 100}%"></i></span><span class="pc">${pct(t.id)}% of ${C.word}</span></span>`;
+    return `<button class="ty" data-t="${t.id}" aria-current="${!S.mix && t.id === S.type}"><span class="n">${t.name}</span><span class="s">${t.sub}</span>${bar}${c ? `<span class="c">✓ ${c.n}</span>` : ''}</button>`;
+  };
+  const tot = types.reduce((s, t) => s + (S.tally[t.id] ? S.tally[t.id].n : 0), 0);
+  $('#types').innerHTML = `<button class="ty mix" data-mix="1" aria-current="${S.mix}"><span class="n">Mixed ${C.word} practice</span><span class="s">Problems come up as often as they count on the ${C.word}</span>${tot ? `<span class="c">✓ ${tot}</span>` : ''}</button>` +
+    C.groups.map(g => `<div class="grp"><h3>${g.name}</h3>${g.note ? `<p class="gn">${g.note}</p>` : ''}${g.ids.map(id => row(types.find(t => t.id === id))).join('')}</div>`).join('') +
+    (C.src ? `<p class="gn src">${C.src}</p>` : '');
+}
+function newProblem() {
+  if (S.mix) S.type = weightedType();
+  S.seed = 1 + Math.floor(Math.random() * 2e9);
+  Object.assign(S, { vals: {}, hints: 0, tries: 0, sol: false, done: false, missed: false });
+  prob = makeProblem(S.type, S.seed);
+  renderCard();
+  const f = $('#card input'); if (f && matchMedia('(min-width: 861px)').matches) f.focus({ preventScroll: true });
+}
+function partHTML(p) {
+  const v = S.vals[p.key];
+  let ctl;
+  if (p.kind === 'choice') ctl = `<div class="seg" role="group" aria-label="${p.key}">${p.options.map(o => `<button data-k="${p.key}" data-v="${o.v}" aria-pressed="${v === o.v}">${o.html}</button>`).join('')}</div>`;
+  else if (p.kind === 'multi') { const sel = (v || '').split('|'); ctl = `<div class="seg" role="group">${p.options.map(o => `<button data-k="${p.key}" data-m="${o.v}" aria-pressed="${sel.includes(o.v)}">${o.html}</button>`).join('')}</div><small class="muted">Select all that apply.</small>`; }
+  else if (p.kind === 'graphs') ctl = `<div class="gopts">${p.options.map(o => `<button data-k="${p.key}" data-v="${o.v}" aria-pressed="${v === o.v}" aria-label="Graph ${o.v}"><b>${o.v}</b>${o.html}</button>`).join('')}</div>`;
+  else {
+    ctl = `<input id="in-${p.key}" data-k="${p.key}" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${p.ph || PH[p.kind]}" value="${(v || '').replace(/"/g, '&quot;')}">`;
+    if (p.kind === 'expr') ctl += `<div class="pv" id="pv-${p.key}" aria-live="polite"></div>`;
+    if (p.kind === 'exact') ctl += `<div class="pv" id="pv-${p.key}" aria-live="polite"></div><div class="keys">${[['√', '√('], ['±', '±'], ['(', '('], [')', ')']].map(([l, i]) => `<button data-ins="${i}" data-k="${p.key}" aria-label="insert ${l}">${l}</button>`).join('')}</div>`;
+    if (p.kind === 'ineq1' || p.kind === 'ineqs') ctl += `<div class="keys">${[['≤', ' <= '], ['≥', ' >= '], ['<', ' < '], ['>', ' > ']].concat(p.kind === 'ineqs' ? [['x²', 'x^2'], ['y²', 'y^2'], [',', ', ']] : []).map(([l, i]) => `<button data-ins="${i}" data-k="${p.key}" aria-label="insert ${l}">${l}</button>`).join('')}</div>`;
+    if (p.kind === 'interval') ctl += `<div class="keys">${[['∞', '∞'], ['−∞', '-∞'], ['∪', ' ∪ '], ['[', '['], [']', ']'], ['(', '('], [')', ')']].map(([l, i]) => `<button data-ins="${i}" data-k="${p.key}" aria-label="insert ${l}">${l}</button>`).join('')}</div>`;
+  }
+  return `<div class="part"><div class="lab">${p.label}${p.hint ? `<small>${p.hint}</small>` : ''}</div><div class="ctl">${ctl}<div class="fb" id="fb-${p.key}"></div></div></div>`;
+}
+function renderCard() {
+  const t = typeDef(), card = $('#card'); if (!card) return;
+  const nh = prob.hints.length;
+  card.innerHTML = `<div class="head"><div>${S.mix ? `<p class="kick">Mixed ${cfg().word} practice</p>` : ''}<h2>${t.name}</h2><p>${t.sub} · like ${t.ref} · <span class="pill${pct(t.id) >= 13 ? ' big' : ''}">${cfg().groups.find(g => g.ids.includes(t.id)).shared ? 'building block' : pct(t.id) + '% of the ' + cfg().word}</span></p></div><button class="btn" id="new">New problem</button></div>
+  <div class="prompt">${prob.prompt}</div>
+  ${prob.graph ? `<div class="gwrap">${prob.graph}</div>` : ''}
+  <div class="parts">${prob.parts.map(partHTML).join('')}</div>
+  <div class="acts"><button class="btn pri" id="check">Check</button><button class="btn" id="hint" ${S.hints >= nh ? 'disabled' : ''}>Hint (${S.hints} of ${nh})</button><button class="btn" id="showsol" ${canSol() ? '' : 'disabled'}>Show solution</button>${canSol() ? '' : '<span class="note">The solution unlocks after you check once.</span>'}</div>
+  <div class="result" id="result" aria-live="polite"></div>
+  <div class="box hints" id="hintbox" ${S.hints ? '' : 'hidden'}><h4>Hints</h4><ol>${prob.hints.slice(0, S.hints).map(h => `<li>${h}</li>`).join('')}</ol></div>
+  <div class="box sol" id="solbox" ${S.sol ? '' : 'hidden'}><h4>Solution</h4>${prob.sol}</div>
+  <details class="how"><summary>How to type answers</summary><table>
+  <tr><td>x²</td><td><code>x^2</code></td></tr><tr><td>⅓</td><td><code>1/3</code></td></tr>
+  <tr><td>Factored form</td><td><code>-1/3(x+2)^2(x-1)</code></td></tr>
+  <tr><td>Several answers</td><td><code>-2, 0, 5</code></td></tr>
+  <tr><td>Square roots</td><td><code>sqrt(13)</code> or the √ button, like <code>(3 + 2sqrt(5))/4</code></td></tr>
+  <tr><td>±</td><td><code>+-</code> or the ± button</td></tr>
+  <tr><td>Points</td><td><code>(2, -3), (5, 4)</code></td></tr>
+  <tr><td>Inequalities</td><td><code>x >= 5</code>, <code>y < 2x + 1</code>, or the ≤ ≥ buttons</td></tr>
+  <tr><td>Absolute value</td><td><code>abs(x-1)</code> or <code>|x-1|</code></td></tr>
+  <tr><td>∞ and ∪</td><td><code>inf</code> and <code>U</code>, like <code>(-inf, 2] U [5, inf)</code></td></tr></table></details>`;
+  prob.parts.filter(p => p.kind === 'expr' || p.kind === 'exact').forEach(p => preview(p.key));
+  if (S.done) showResult(true);
+  typeset(card);
+}
+function canSol() { return S.tries > 0 || S.hints >= prob.hints.length || S.sol; }
+function preview(k) {
+  const el = $('#pv-' + k); if (!el) return;
+  const v = S.vals[k] || '';
+  if (!v.trim()) { el.textContent = ''; return; }
+  const part = prob.parts.find(p => p.key === k);
+  if (part && part.kind === 'exact') {
+    try {
+      const tex = clean(v).split(/,|;|\bor\b/).map(t => t.trim().replace(/^x\s*=\s*/, '')).filter(Boolean).map(t => { const pm = /\+\/-|\+-|±/.test(t); const s = nodeTex(parseExpr(t.replace(/\+\/-|\+-|±/, '+'))); return pm ? s.replace('+', '\\pm ') : s; }).join(',\\ ');
+      el.innerHTML = 'You typed: ' + M(tex); typeset(el);
+    } catch (e) { el.textContent = ''; }
+    return;
+  }
+  try { const n = parseExpr(v); el.innerHTML = 'You typed: ' + M(nodeTex(n)); typeset(el); }
+  catch (e) { el.textContent = ''; }
+}
+function setFb(k, r) {
+  const el = $('#fb-' + k), inp = $('#in-' + k);
+  if (!el) return;
+  if (!r) { el.className = 'fb'; el.innerHTML = ''; if (inp) inp.className = ''; return; }
+  el.className = 'fb ' + (r.ok ? 'ok' : 'bad');
+  el.innerHTML = r.ok ? '✓ Correct' + (r.msg ? '. ' + r.msg : '') : r.msg;
+  if (inp) inp.className = r.ok ? 'ok' : 'bad';
+  typeset(el);
+}
+function showResult(ok) {
+  const el = $('#result');
+  el.className = 'result ' + (ok ? 'ok' : 'bad');
+  el.innerHTML = ok ? `<span>Correct! Nice work.</span><button class="btn go" id="next">Next problem →</button>` : '<span>Not yet. Fix the parts marked in red.</span>';
+}
+function check() {
+  S.tries++;
+  let all = true;
+  for (const p of prob.parts) {
+    const v = S.vals[p.key];
+    if (v == null || String(v).trim() === '') { setFb(p.key, { ok: false, msg: 'Answer this part.' }); all = false; continue; }
+    const r = p.check(v); setFb(p.key, r); if (!r.ok) all = false;
+  }
+  if (all && !S.done) {
+    S.done = true;
+    const c = S.tally[S.type] || (S.tally[S.type] = { n: 0 }); c.n++;
+    renderTypes();
+  }
+  if (!all) S.missed = true;
+  showResult(all);
+  const sb = $('#showsol'); if (sb) { sb.disabled = false; const nt = sb.nextElementSibling; if (nt && nt.classList.contains('note')) nt.remove(); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.u) { if (b.dataset.u !== S.unit) { S.unit = b.dataset.u; S.mix = true; prob = null; } render(); return; }
+  if (b.dataset.mix) { if (!S.mix) { S.mix = true; renderTypes(); newProblem(); } $('#card').scrollIntoView({ block: 'nearest' }); return; }
+  if (b.dataset.t) { if (S.mix || b.dataset.t !== S.type) { S.mix = false; S.type = b.dataset.t; renderTypes(); newProblem(); } $('#card').scrollIntoView({ block: 'nearest' }); return; }
+  if (b.dataset.ins) { const inp = $('#in-' + b.dataset.k); const s = inp.selectionStart ?? inp.value.length, en = inp.selectionEnd ?? s; inp.value = inp.value.slice(0, s) + b.dataset.ins + inp.value.slice(en); inp.focus(); const c = s + b.dataset.ins.length; inp.setSelectionRange(c, c); inp.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  if (b.dataset.k && b.dataset.m) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); S.vals[b.dataset.k] = [...b.parentElement.querySelectorAll('button[aria-pressed=true]')].map(x => x.dataset.m).join('|'); setFb(b.dataset.k, null); return; }
+  if (b.dataset.k && b.dataset.v) { S.vals[b.dataset.k] = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); setFb(b.dataset.k, null); return; }
+  switch (b.id) {
+    case 'new': case 'next': newProblem(); break;
+    case 'check': check(); break;
+    case 'hint': {
+      if (S.hints < prob.hints.length) S.hints++;
+      const box = $('#hintbox'); box.hidden = false;
+      box.querySelector('ol').innerHTML = prob.hints.slice(0, S.hints).map(h => `<li>${h}</li>`).join('');
+      typeset(box);
+      b.textContent = `Hint (${S.hints} of ${prob.hints.length})`; if (S.hints >= prob.hints.length) { b.disabled = true; const sb = $('#showsol'); sb.disabled = false; const nt = sb.nextElementSibling; if (nt && nt.classList.contains('note')) nt.remove(); }
+      break;
+    }
+    case 'showsol': S.sol = true; const sb = $('#solbox'); sb.hidden = false; typeset(sb); sb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break;
+  }
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+  S.vals[k] = e.target.value; setFb(k, null);
+  if (e.target.id === 'in-' + k) preview(k);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#card input')) { e.preventDefault(); check(); } });
+addEventListener('load', () => typeset(document.body));
+
+window.claude?.hot?.snapshot?.(() => S);
+function start(d) {
+  if (d && d.seed && d.type && TYPES[d.type] && UNITS.some(u => u.id === d.unit && u.types)) { S = Object.assign(S, d); prob = makeProblem(S.type, S.seed); }
+  render();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
