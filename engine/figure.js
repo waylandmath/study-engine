@@ -116,6 +116,7 @@ function figSVG(F, { w = 320, h = 230, small = false } = {}) {
     if (s.toward) { const [tx, ty] = S(s.toward); if (nx * (tx - mx) + ny * (ty - my) < 0) { nx = -nx; ny = -ny; } }
     else if (side ? side < 0 : (nx * (mx - cx) + ny * (my - cy) < 0)) { nx = -nx; ny = -ny; }
     if (s.ticks) { const [ux, uy] = unit(x2 - x1, y2 - y1); for (let t = 0; t < s.ticks; t++) { const o = (t - (s.ticks - 1) / 2) * 5, px = mx + ux * o, py = my + uy * o; g += `<line class="ft" x1="${(px - nx * 6).toFixed(1)}" y1="${(py - ny * 6).toFixed(1)}" x2="${(px + nx * 6).toFixed(1)}" y2="${(py + ny * 6).toFixed(1)}"/>`; } }
+    if (s.par) { const [ux, uy] = unit(x2 - x1, y2 - y1), t = s.parAt || 0.72, px = x1 + (x2 - x1) * t, py = y1 + (y2 - y1) * t; for (let k = 0; k < s.par; k++) { const qx = px + ux * k * 6, qy = py + uy * k * 6; g += `<path class="fc" d="M${(qx - ux * 6 - nx * 5).toFixed(1)},${(qy - uy * 6 - ny * 5).toFixed(1)} L${qx.toFixed(1)},${qy.toFixed(1)} L${(qx - ux * 6 + nx * 5).toFixed(1)},${(qy - uy * 6 + ny * 5).toFixed(1)}"/>`; } }
     if (s.label) g += `<foreignObject x="${(mx + nx * 20 - 45).toFixed(1)}" y="${(my + ny * 18 - 13).toFixed(1)}" width="90" height="26"><div class="flab">${s.label}</div></foreignObject>`;
   }
   for (const [a, v, b] of F.right || []) {
@@ -124,20 +125,21 @@ function figSVG(F, { w = 320, h = 230, small = false } = {}) {
   }
   for (const an of F.angles || []) {
     const [vx, vy] = S(an.at), [ax, ay] = S(an.a), [bx, by] = S(an.b), [u1, u2] = unit(ax - vx, ay - vy), [w1, w2] = unit(bx - vx, by - vy);
-    const [bxx, byy] = unit(u1 + w1, u2 + w2), r = 16, half = Math.acos(Math.max(-1, Math.min(1, u1 * w1 + u2 * w2))) / 2, dist = Math.min(62, 15 / Math.max(Math.sin(half), 0.2) + 8);
+    const [bxx, byy] = unit(u1 + w1, u2 + w2), r = 16, half = Math.acos(Math.max(-1, Math.min(1, u1 * w1 + u2 * w2))) / 2, dist = an.dist || (an.wide ? Math.min(95, 24 / Math.max(Math.sin(half), 0.2) + 16) : Math.min(62, 15 / Math.max(Math.sin(half), 0.2) + 8));
     const sweep = (u1 * w2 - u2 * w1) > 0 ? 1 : 0;
-    g += `<path class="fa" d="M${(vx + u1 * r).toFixed(1)},${(vy + u2 * r).toFixed(1)} A${r},${r} 0 0,${sweep} ${(vx + w1 * r).toFixed(1)},${(vy + w2 * r).toFixed(1)}"/>`;
-    g += `<foreignObject x="${(vx + bxx * dist - 30).toFixed(1)}" y="${(vy + byy * dist - 12).toFixed(1)}" width="60" height="24"><div class="flab sm">${an.label}</div></foreignObject>`;
+    if (an.arc !== false) g += `<path class="fa" d="M${(vx + u1 * r).toFixed(1)},${(vy + u2 * r).toFixed(1)} A${r},${r} 0 0,${sweep} ${(vx + w1 * r).toFixed(1)},${(vy + w2 * r).toFixed(1)}"/>`;
+    g += `<foreignObject x="${(vx + bxx * dist - 45).toFixed(1)}" y="${(vy + byy * dist - 12).toFixed(1)}" width="90" height="24"><div class="flab sm">${an.label}</div></foreignObject>`;
   }
-  for (const k of ids) { const [x, y] = S(k); g += `<circle class="fdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`; }
+  for (const k of ids) { if (F.nodots && F.nodots.includes(k)) continue; const [x, y] = S(k); g += `<circle class="fdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`; }
   for (const [k, t] of Object.entries(F.vlabels || {})) { const [x, y] = S(k), [ux, uy] = unit(x - cx, y - cy); g += `<text class="fv" x="${(x + ux * 14).toFixed(1)}" y="${(y + uy * 14 + 5).toFixed(1)}" text-anchor="middle">${t}</text>`; }
   return `<svg class="fig${small ? ' sm' : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="figure">${g}</svg>`;
 }
 /* polygon on a dot grid; pts are lattice points */
-function dotGridSVG(poly, W = 8, H = 4, { small = false } = {}) {
+function dotGridSVG(poly, W = 8, H = 4, { small = false, extra = [] } = {}) {
   const s = 34, pad = 16, X = x => pad + x * s, Y = y => pad + (H - 1 - y) * s;
   let g = '';
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) g += `<circle class="fdot" cx="${X(x)}" cy="${Y(y)}" r="3"/>`;
   g += `<path class="fl" d="${poly.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ',' + Y(p[1])).join('')}Z"/>`;
+  for (const [p, q] of extra) g += `<line class="fl" x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}"/>`;
   return `<svg class="fig grid${small ? ' sm' : ''}" viewBox="0 0 ${2 * pad + (W - 1) * s} ${2 * pad + (H - 1) * s}" role="img" aria-label="shape on a dot grid">${g}</svg>`;
 }
