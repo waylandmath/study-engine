@@ -272,7 +272,7 @@ function nodeTex(n) {
     case 'abs': return '\\left|' + nodeTex(n.a.t === 'paren' ? n.a.a : n.a) + '\\right|';
     case 'sqrt': return '\\sqrt{' + nodeTex(n.a.t === 'paren' ? n.a.a : n.a) + '}';
     case '*': return nodeTex(n.a) + (n.imp ? '' : '\\cdot ') + nodeTex(n.b);
-    case '/': { const u = n.a.t === 'paren' ? n.a.a : n.a, v = n.b.t === 'paren' ? n.b.a : n.b; return '\\frac{' + nodeTex(u) + '}{' + nodeTex(v) + '}'; }
+    case '/': { const u = n.a.t === 'paren' ? n.a.a : n.a, v = n.b.t === 'paren' ? n.b.a : n.b; return u.t === 'neg' ? '-\\frac{' + nodeTex(u.a) + '}{' + nodeTex(v) + '}' : '\\frac{' + nodeTex(u) + '}{' + nodeTex(v) + '}'; }
     case '^': { const e = n.b.t === 'paren' ? n.b.a : n.b; return '{' + nodeTex(n.a) + '}^{' + nodeTex(e) + '}'; }
   }
 }
