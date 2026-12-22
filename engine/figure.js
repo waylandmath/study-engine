@@ -96,8 +96,8 @@ function decCheck(target, diag) {
 }
 
 /* ---------- figures ---------- */
-/* F = { pts: {A:[x,y]}, segs: [{ a, b, label, ticks, dash }], right: [[A, V, B]], angles: [{ at, a, b, label }], vlabels: {A:'A'}, rot } */
-function figSVG(F, { w = 320, h = 230, small = false } = {}) {
+/* F = { pts: {A:[x,y]}, segs: [{ a, b, label, ticks, dash }], right: [[A, V, B]], angles: [{ at, a, b, label }], vlabels: {A:'A'} or {A:['A','NE']} to place a label on one side, rot } */
+function figSVG(F, { w = 320, h = 230, small = false, wide = false } = {}) {
   const rot = (F.rot || 0) * Math.PI / 180, ids = Object.keys(F.pts);
   const P = {}; for (const k of ids) { const [x, y] = F.pts[k]; P[k] = [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)]; }
   const xs = ids.map(k => P[k][0]), ys = ids.map(k => P[k][1]), pad = 34;
@@ -131,8 +131,9 @@ function figSVG(F, { w = 320, h = 230, small = false } = {}) {
     g += `<foreignObject x="${(vx + bxx * dist - 45).toFixed(1)}" y="${(vy + byy * dist - 12).toFixed(1)}" width="90" height="24"><div class="flab sm">${an.label}</div></foreignObject>`;
   }
   for (const k of ids) { if (F.nodots && F.nodots.includes(k)) continue; const [x, y] = S(k); g += `<circle class="fdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`; }
-  for (const [k, t] of Object.entries(F.vlabels || {})) { const [x, y] = S(k), [ux, uy] = unit(x - cx, y - cy); g += `<text class="fv" x="${(x + ux * 14).toFixed(1)}" y="${(y + uy * 14 + 5).toFixed(1)}" text-anchor="middle">${t}</text>`; }
-  return `<svg class="fig${small ? ' sm' : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="figure">${g}</svg>`;
+  const DIRS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0], NE: [0.71, -0.71], NW: [-0.71, -0.71], SE: [0.71, 0.71], SW: [-0.71, 0.71] };
+  for (let [k, t] of Object.entries(F.vlabels || {})) { let d = null; if (Array.isArray(t)) [t, d] = t; const [x, y] = S(k), [ux, uy] = d ? DIRS[d] : unit(x - cx, y - cy); g += `<text class="fv" x="${(x + ux * 14).toFixed(1)}" y="${(y + uy * 14 + 5).toFixed(1)}" text-anchor="middle">${t}</text>`; }
+  return `<svg class="fig${small ? ' sm' : ''}${wide ? ' wide' : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="figure">${g}</svg>`;
 }
 /* polygon on a dot grid; pts are lattice points */
 function dotGridSVG(poly, W = 8, H = 4, { small = false, extra = [] } = {}) {
