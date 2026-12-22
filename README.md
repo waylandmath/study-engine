@@ -19,6 +19,8 @@ The workflow is packaged as a Claude skill in [`skill/`](skill/):
 - [`skill/study-site-builder/SKILL.md`](skill/study-site-builder/SKILL.md): the same skill, readable here.
   Change it through this repository, then rebuild the `.skill` file:
   `cd skill && rm study-site-builder.skill && zip -r study-site-builder.skill study-site-builder`.
+  Bump the "Skill version" date at the top of SKILL.md whenever you change it: an installed copy compares its
+  date with this one and tells the teacher when theirs is out of date.
 
 To use it you also need a GitHub account in the waylandmath organization, with Claude's GitHub app
 connected and allowed to see the organization's repositories. Then upload your unit documents to Claude

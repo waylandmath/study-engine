@@ -5,6 +5,8 @@ description: "Build or update a unit tab on a Wayland math study practice site (
 
 # Study site builder
 
+Skill version: 2026-12-22
+
 The Wayland math department's study practice sites are built from one shared engine and problem library,
 `waylandmath/study-engine`, plus one repository per course (for example `waylandmath/calg2`,
 `waylandmath/geometry`). Each course site has a tab per unit; each tab lists problem types weighted by how much
@@ -21,6 +23,12 @@ every time; it changes as the engine grows. This skill covers everything around 
 - Ask which course the documents are for if it isn't clear. Known sites are listed in study-engine's README.
 - **Existing course:** attach `waylandmath/study-engine` and `waylandmath/<course>` (add_repo, push access),
   clone both, and read both `CLAUDE.md` files. The course one holds that teacher's conventions.
+- **Check that this skill is current.** After cloning study-engine, read `skill/study-site-builder/SKILL.md`
+  there and compare its "Skill version" date with this one. If the repository's is newer, follow the
+  repository version for the rest of the session, and tell the teacher in one line that their installed copy
+  is out of date and that the new one is at
+  https://github.com/waylandmath/study-engine/blob/main/skill/study-site-builder.skill (download, then upload
+  it where they manage their Claude skills).
 - **New course:** the teacher creates an empty public repository in the waylandmath organization, named short
   and lowercase (it becomes `waylandmath.github.io/<name>`), with a README. You can't create repositories. Then
   ask for: the course name for the title, the footer (names or just "© Wayland High School"), and who the
