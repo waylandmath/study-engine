@@ -102,7 +102,7 @@ function genGraphEnd() {
 function behavior(m) { return m === 1 ? 'crosses' : m === 2 ? 'bounces (touches and turns around)' : 'flattens out as it crosses'; }
 function genMatch() {
   for (;;) {
-    const { roots, a } = genShape({ minDeg: 2, maxDeg: 5, extra: (rs, a) => Math.abs(rootsFn(rs, a)(0)) <= 9.5 });
+    const { roots, a } = genShape({ minDeg: 2, maxDeg: 5, extra: (rs, a) => { const y0 = rootsFn(rs, a)(0); return Math.abs(y0) <= 9.5 && Math.abs(y0 - Math.round(y0)) < 1e-9; } });
     const fn = rootsFn(roots, a);
     const singles = roots.filter(o => o.m === 1);
     let F = shapeF(roots, a), grouped = false;
