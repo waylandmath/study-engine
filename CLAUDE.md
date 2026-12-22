@@ -13,11 +13,14 @@ engine/core.js       random numbers (seeded), exact fractions Q, polynomials P, 
 engine/plot.js       plotSVG (open/closed dots, arrows), fnRun, mkF/mkLin pieces, ivCheck, pointCheck, subF
 engine/checkers.js   exactListCheck (radicals, ±), parsePoints, pointsCheck, numCheckTol, listCheckTol
 engine/ineq.js       IL/IC inequalities, ineqSVG shaded regions, regionSig, parseRel
+engine/figure.js     figSVG geometry figures (labels, right-angle marks, angle labels, ticks, parallel chevrons),
+                     dotGridSVG, exact radicals Rad/radSum, radCheck (simplified radical form), decCheck
 engine/shell.html    the page: tabs, menu with weight bars, mixed practice, answer inputs, hints, solutions
 engine/vendor/       KaTeX and the Atkinson Hyperlegible font (bundled so schools only need github.io)
 library/*.js         problem types by topic; each file ends with addTypes([...])
 tools/test.js        generates hundreds of problems per type and checks each against its own answer
 tools/build.py       builds a course repo's index.html from engine + library + course.json
+skill/               the study-site-builder Claude skill (SKILL.md + packaged .skill); rebuild the .skill after editing
 ```
 
 ## Workflow: add or update a unit for a course
@@ -68,7 +71,7 @@ function genSomething() {          // use R.int / R.pick / R.nz / R.shuffle / R.
 addTypes([{ id: 'topic-name', name: 'Menu name', sub: 'short subtitle', ref: 'test #3', gen: genSomething }]);
 ```
 - Ids are permanent and unique across the library (prefixes: `p-` polynomials, `q-` quadratics,
-  `f-`/`t-` functions and transformations, `s-` systems). Never rename or delete an id another course uses.
+  `f-`/`t-` functions and transformations, `s-` systems, `g-` geometry). Never rename or delete an id another course uses.
 - Check by value, not by text: any equivalent form a student types should pass.
 - Wrong answers get a specific message about the likely mistake (sign flip, wrong piece, forgot ±),
   never just "wrong". For pick-the-graph parts, each wrong graph shows one real mistake and says which.
