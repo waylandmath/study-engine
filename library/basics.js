@@ -54,48 +54,169 @@ function genGPairs() {
   }
 }
 
-/* ---------- 2. word bank diagram ---------- */
+/* ---------- 2. word bank diagram ----------
+   A random scene of lines (every direction a whole number of degrees, so every angle is exact),
+   from one of four layouts, mirrored and turned a little, with random letters. Questions are read off the scene. */
+const WB_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ'.split('');
+function wbLayout(tpl, th) {
+  const L = (d, p, t0, t1, o = {}) => ({ d, p, t0, t1, ...o });
+  if (tpl === 'cross') {                               // a perpendicular, a slanted line, and a line that meets it at 90 − θ
+    if (Math.abs(2 * th - 90) < 26) return null;
+    const c = R.pick([1.0, 1.2, 1.4]), tH = R.pick([1.0, 1.15, 1.3]), H = add([c, 0], ang(th), tH), dN = 2 * th - 90;
+    const tE = -H[1] / Math.sin(dN * Math.PI / 180), k = R.pick([1.5, 1.7]), withK = R.r() < 0.6;
+    const out = [L(0, [0, 0], -0.8, 3.8), L(90, [0, 0], -1.3, k + 0.4), L(th, [c, 0], -1.2, tH + 0.7), L(dN, H, Math.min(0, tE) - 0.75, Math.max(0, tE) + 0.75)];
+    if (withK) out.push(L(0, [0, k], -0.45, 1.0, { par: true }));
+    if (withK) out[0].par = true;
+    return out;
+  }
+  if (tpl === 'par') {                                 // two parallel lines, a transversal and a perpendicular
+    const h = R.pick([1.1, 1.3, 1.5]), a = R.pick([-0.6, -0.3, 0]), b = R.pick([1.8, 2.1, 2.4]), s = h / Math.sin(th * Math.PI / 180);
+    return [L(0, [0, 0], -1.4, 3.0, { par: true }), L(0, [0, h], -1.4, 3.0, { par: true }), L(th, [a, 0], -0.7, s + 0.7), L(90, [b, 0], -0.7, h + 0.7)];
+  }
+  if (tpl === 'fan') {                                 // three lines through one point, and one more crossing the base line
+    const s = R.pick([1.6, 1.9, 2.2]), phi = R.pick([R.int(105, 140), R.int(40, 75)]);
+    return [L(0, [0, 0], -1.5, s + 1.0), L(th, [0, 0], -1.2, 1.2), L(90, [0, 0], -1.1, 1.2), L(phi, [s, 0], -1.0, 1.1)];
+  }
+  // 'tri': a right triangle made by two crossing lines, extended
+  const c = 0, t = R.pick([1.3, 1.5, 1.7]), H = add([c, 0], ang(th), t), dQ = th - 90, sD = -H[1] / Math.sin(dQ * Math.PI / 180);
+  return [L(0, [0, 0], -1.0, H[0] + sD * Math.cos(dQ * Math.PI / 180) + 1.0), L(th, [c, 0], -0.9, t + 0.8), L(dQ, H, -0.8, sD + 0.8)];
+}
+function wbScene() {
+  let tpl = R.pick(['cross', 'par', 'fan', 'tri']);
+  for (let tries = 0; ; tries++) {
+    if (tries > 400) { tpl = 'tri'; }
+    const th = R.int(25, 64); if (th === 45) continue;
+    const lines = wbLayout(tpl, th); if (!lines) continue;
+    lines.forEach(l => { l.u = ang(l.d); l.pts = []; });
+    const P = [];                                      // { xy, lines: [] }
+    const ptAt = (xy, li) => { let k = P.findIndex(q => Math.hypot(q.xy[0] - xy[0], q.xy[1] - xy[1]) < 1e-6); if (k < 0) { k = P.length; P.push({ xy, lines: [] }); } if (!P[k].lines.includes(li)) P[k].lines.push(li); return k; };
+    const cr = (a, b) => a[0] * b[1] - a[1] * b[0];
+    let ok = true;
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+      const A = lines[i], B = lines[j], c = cr(A.u, B.u); if (Math.abs(c) < 1e-9) continue;
+      const dp = [B.p[0] - A.p[0], B.p[1] - A.p[1]], t = cr(dp, B.u) / c, s = cr(dp, A.u) / c, m = 0.3;
+      const inA = t > A.t0 + m && t < A.t1 - m, inB = s > B.t0 + m && s < B.t1 - m;
+      if (inA && inB) { const xy = add(A.p, A.u, t); const k = ptAt(xy, i); ptAt(xy, j); A.pts.push({ t, k }); B.pts.push({ t: s, k }); }
+      else if ((t > A.t0 - 0.2 && t < A.t1 + 0.2) && (s > B.t0 - 0.2 && s < B.t1 + 0.2)) ok = false;   // lines that almost touch
+    }
+    if (!ok) continue;
+    lines.forEach((l, i) => { l.pts = l.pts.filter((q, n, a) => a.findIndex(r => r.k === q.k) === n); l.pts.push({ t: l.t0, k: ptAt(add(l.p, l.u, l.t0), i) }, { t: l.t1, k: ptAt(add(l.p, l.u, l.t1), i) }); l.pts.sort((a, b) => a.t - b.t); });
+    // a midpoint on one longish piece, marked with tick marks
+    let mid = null;
+    if (R.r() < 0.75) {
+      const cand = []; lines.forEach((l, i) => l.pts.forEach((q, n) => { if (n && q.t - l.pts[n - 1].t >= 1.0) cand.push([i, n]); }));
+      if (cand.length) { const [i, n] = R.pick(cand), l = lines[i], t = (l.pts[n].t + l.pts[n - 1].t) / 2, k = ptAt(add(l.p, l.u, t), i); l.pts.splice(n, 0, { t, k }); mid = { a: l.pts[n - 1].k, m: k, b: l.pts[n + 1].k }; }
+    }
+    // checks: points apart, points not sitting on other lines
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    for (let a = 0; a < P.length && ok; a++) for (let b = a + 1; b < P.length; b++) if (dist(P[a].xy, P[b].xy) < 0.4) { ok = false; break; }
+    for (let a = 0; a < P.length && ok; a++) lines.forEach((l, i) => { if (P[a].lines.includes(i)) return; const v = [P[a].xy[0] - l.p[0], P[a].xy[1] - l.p[1]], t = v[0] * l.u[0] + v[1] * l.u[1]; if (t > l.t0 - 0.2 && t < l.t1 + 0.2 && Math.abs(cr(l.u, v)) < 0.25) ok = false; });
+    if (!ok) continue;
+    const xs = P.map(q => q.xy[0]), ys = P.map(q => q.xy[1]);
+    if (Math.max(...xs) - Math.min(...xs) > 4.8 || Math.max(...ys) - Math.min(...ys) > 3.4) continue;
+    const V = P.map((q, k) => k).filter(k => P[k].lines.length >= 2);
+    if (V.length < 2 || P.length > 17) continue;
+    // rays at each vertex: { dir (whole degrees, 0..359), to: neighbor point }
+    const rays = {};
+    V.forEach(k => { rays[k] = []; P[k].lines.forEach(i => { const l = lines[i], n = l.pts.findIndex(q => q.k === k); rays[k].push({ dir: ((l.d % 360) + 360) % 360, to: l.pts[n + 1].k, line: i }, { dir: ((l.d + 180) % 360 + 360) % 360, to: l.pts[n - 1].k, line: i }); }); rays[k].sort((a, b) => a.dir - b.dir); });
+    const meas = (a, b) => { const d = Math.abs(a.dir - b.dir) % 360; return d > 180 ? 360 - d : d; };
+    const sectors = [];
+    V.forEach(k => rays[k].forEach((r, n, a) => { const s = a[(n + 1) % a.length]; sectors.push({ v: k, a: r, b: s, m: ((s.dir - r.dir) + 360) % 360 }); }));
+    if (sectors.some(s => s.m < 25)) continue;
+    return { th, tpl, lines, P, V, rays, meas, sectors, mid };
+  }
+}
 function genGWordBank() {
   for (;;) {
-    const th = R.int(24, 35), ph = 90 - th;            // ∠ICB = θ, ∠GHE = 90 − θ (complementary, like the test)
-    const c = R.pick([1.6, 1.8, 2.0]), t = R.pick([1.0, 1.15, 1.3]);
-    const I = [0, 0], C = [c, 0], dG = ang(th), H = add(C, dG, t), dE = ang(th - ph);
-    const s = -H[1] / dE[1], E = add(H, dE, s);
-    if (E[0] - C[0] < 1.1 || E[0] - C[0] > 2.4) continue;
-    const D = [(C[0] + E[0]) / 2, 0], ji = R.pick([0.7, 0.8]);
-    const P = { J: [-ji, 0], I, C, D, E, F: [E[0] + ji, 0], K: [0, 1.9], L: [1.3, 1.9], A: [0, -1.5], B: add(C, dG, -1.5), G: add(H, dG, 0.6), M: add(H, dE, -0.8), H, Z: add(E, dE, 0.7) };
-    const fig = figSVG({ pts: P, segs: [{ a: 'J', b: 'I', ticks: 2 }, { a: 'I', b: 'C' }, { a: 'C', b: 'D' }, { a: 'D', b: 'E' }, { a: 'E', b: 'F', ticks: 2 }, { a: 'K', b: 'I' }, { a: 'I', b: 'A' }, { a: 'K', b: 'L' }, { a: 'B', b: 'C' }, { a: 'C', b: 'H' }, { a: 'H', b: 'G' }, { a: 'M', b: 'H' }, { a: 'H', b: 'E' }, { a: 'E', b: 'Z' }],
-      right: [['K', 'I', 'C']], angles: [{ at: 'C', a: 'I', b: 'B', label: M(dgr(th)), dist: 44 }, { at: 'H', a: 'G', b: 'E', label: M(dgr(ph)), dist: 36 }],
-      vlabels: { J: ['J', 'S'], I: ['I', 'SW'], C: ['C', 'SE'], D: ['D', 'S'], E: ['E', 'SW'], F: ['F', 'S'], K: ['K', 'W'], L: ['L', 'E'], A: ['A', 'W'], B: ['B', 'W'], G: ['G', 'E'], M: ['M', 'N'], H: ['H', 'W'] }, nodots: ['Z'] }, { w: 560, h: 370, wide: true });
-    const cls = [opt('acute', 'Acute'), opt('right', 'Right'), opt('obtuse', 'Obtuse'), opt('straight', 'Straight')];
-    const angs = [['\\angle KIC', 'right', 90], ['\\angle ICB', 'acute', th], ['\\angle ICH', 'obtuse', 180 - th], ['\\angle JIF', 'straight', 180], ['\\angle GHE', 'acute', ph], ['\\angle MHG', 'obtuse', 180 - ph], ['\\angle BCE', 'obtuse', 180 - th]];
-    const relOpts = [opt('vertical', 'Vertical angles'), opt('linear', 'A linear pair'), opt('comp', 'Complementary'), opt('none', 'None of these')];
-    const rels = [['\\angle ICB', '\\angle HCD', 'vertical', 'They\'re across from each other where two lines cross: vertical angles.'], ['\\angle ICB', '\\angle BCE', 'linear', 'They share a side and make a straight line: a linear pair.'], ['\\angle ICB', '\\angle GHE', 'comp', `${th}° + ${ph}° = 90°, so they're complementary.`], ['\\angle GHE', '\\angle MHC', 'vertical', 'Across from each other at H: vertical angles.'], ['\\angle KIC', '\\angle GHE', 'none', 'They don\'t share a side, aren\'t across from each other, and 90° plus an acute angle isn\'t 90°.']];
-    const pool = [];
-    const [an, ac] = R.pick(angs);
-    pool.push(mcPart('cl', `${M(an)} is a`, cls, ac, v => `Look at its size: ${ac === 'right' ? 'the square marks a right angle' : ac === 'straight' ? 'its sides point in opposite directions' : ac === 'acute' ? 'it\'s less than 90°' : 'it\'s more than 90° but less than 180°'}.`));
-    const acuteName = R.pick(['\\angle ICB', '\\angle HCD', '\\angle GHE']);
-    const nonAcute = R.shuffle(['\\angle KIC', '\\angle ICH', '\\angle MHG', '\\angle BCE', '\\angle JIF']).slice(0, 3);
-    pool.push(mcPart('ac', 'Which angle is acute?', R.shuffle([acuteName, ...nonAcute]).map(a => opt(a, M(a))), acuteName, 'An acute angle measures less than 90°.'));
-    const [r1, r2, rv, rwhy] = R.pick(rels);
-    pool.push(mcPart('rel', `${M(r1)} and ${M(r2)} are`, relOpts, rv, rwhy));
-    const segOpts = R.shuffle([['\\overline{JI}', '\\overline{EF}'], ['\\overline{IC}', '\\overline{CD}'], ['\\overline{CD}', '\\overline{EF}'], ['\\overline{KI}', '\\overline{IA}']]);
-    pool.push(mcPart('cs', 'Which segments are marked congruent?', segOpts.map(([a, b]) => opt(a + b, M(a + ' \\cong ' + b))), '\\overline{JI}\\overline{EF}', 'Look for matching tick marks.'));
-    const lp = R.pick([['\\angle DEH', '\\angle HEF', ['\\angle HEF', '\\angle FEZ', '\\angle GHE', '\\angle HCD']], ['\\angle ICB', '\\angle BCE', ['\\angle BCE', '\\angle HCD', '\\angle KIC', '\\angle GHE']]]);
-    pool.push(mcPart('lp', `Which angle forms a linear pair with ${M(lp[0])}?`, R.shuffle(lp[2]).map(a => opt(a, M(a))), lp[1], 'A linear pair shares a side, and the other two sides make a straight line.'));
-    const meas = R.pick([['\\angle MHG', 180 - ph, `∠MHG and ∠GHE form a linear pair: 180° − ${ph}°.`], ['\\angle HCD', th, `∠HCD and ∠ICB are vertical angles, so they're equal.`], ['\\angle ICH', 180 - th, `∠ICH and ∠ICB form a linear pair: 180° − ${th}°.`], ['\\angle MHC', ph, '∠MHC and ∠GHE are vertical angles.']]);
-    pool.push({ key: 'm', label: `${M('m' + meas[0])} =`, hint: 'degrees', kind: 'num', ans: String(meas[1]), check: numCheck(meas[1], meas[2]) });
-    pool.push(mcPart('pp', `${M('\\overline{JC}')} and ${M('\\overline{KA}')} are`, [opt('perp', 'Perpendicular'), opt('par', 'Parallel'), opt('skew', 'Skew'), opt('cong', 'Congruent')], 'perp', 'The square at I marks a right angle, so they\'re perpendicular.'));
-    pool.push(mcPart('kl', `${M('\\overline{KL}')} and ${M('\\overline{IC}')} look`, [opt('par', 'Parallel'), opt('perp', 'Perpendicular'), opt('skew', 'Skew'), opt('cong', 'Congruent')], 'par', 'They never meet and run in the same direction: parallel. (Mark them with matching arrows.)'));
+    const S = wbScene(), { th, lines, P, V, rays, meas, sectors, mid } = S;
+    // names and screen coordinates (mirror and turn a little)
+    const letters = R.shuffle(WB_LETTERS.slice()), nm = P.map((q, k) => letters[k]);
+    const mir = R.pick([1, -1]), rot = R.int(-12, 12) * Math.PI / 180;
+    const XY = P.map(q => { const x = q.xy[0] * mir, y = q.xy[1]; return [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)]; });
+    const opp = (k, r) => rays[k].find(s => s.line === r.line && s !== r);
+    const angTex = (k, a, b) => `\\angle ${nm[a.to]}${nm[k]}${nm[b.to]}`;
+    const isPerp = k => P[k].lines.some(i => P[k].lines.some(j => Math.abs(((lines[i].d - lines[j].d) % 180 + 180) % 180 - 90) < 1e-9));
+    // labeled angles: one θ sector, and a 90 − θ sector somewhere else if there is one
+    const nonRight = sectors.filter(s => s.m !== 90);
+    const s1 = R.pick(nonRight.filter(s => s.m === th || s.m === 180 - th)); if (!s1) continue;
+    const vert = s => sectors.find(t => t.v === s.v && t.a === opp(s.v, s.a) && t.b === opp(s.v, s.b));
+    let s2 = R.pick(nonRight.filter(s => s.m === 90 - th && s.v !== s1.v)) || R.pick(nonRight.filter(s => s.v !== s1.v && s.m < 90));
+    if (!s2 || vert(s1) === s2) continue;
+    const labeled = [s1, s2];
+    // figure
+    const pts = {}; P.forEach((q, k) => { pts[nm[k]] = XY[k]; });
+    const segs = [];
+    lines.forEach((l, i) => l.pts.forEach((q, n) => { if (!n) return; const a = l.pts[n - 1].k, b = q.k, sg = { a: nm[a], b: nm[b] }; if (mid && ((a === mid.a && b === mid.m) || (a === mid.m && b === mid.b) || (b === mid.a && a === mid.m) || (b === mid.m && a === mid.b))) sg.ticks = 1; if (l.par && n === Math.ceil((l.pts.length - 1) / 2)) { sg.par = 1; sg.parAt = 0.5; } segs.push(sg); }));
+    const right = [];
+    const rightS = [];
+    V.forEach(k => { const s = sectors.find(t => t.v === k && t.m === 90 && Math.abs(((lines[t.a.line].d - lines[t.b.line].d) % 180 + 180) % 180 - 90) < 1e-9); if (s) { rightS.push(s); right.push([nm[s.a.to], nm[k], nm[s.b.to]]); } });
+    const angles = labeled.map(s => ({ at: nm[s.v], a: nm[s.a.to], b: nm[s.b.to], label: M(dgr(s.m)), dist: s.m < 40 ? 46 : 38 }));
+    const DIRS8 = [['E', 0], ['NE', 45], ['N', 90], ['NW', 135], ['W', 180], ['SW', 225], ['S', 270], ['SE', 315]];
+    const vl = {};
+    P.forEach((q, k) => {
+      const ds = [];
+      lines.forEach(l => { const n = l.pts.findIndex(p => p.k === k); if (n < 0) return; [l.pts[n - 1], l.pts[n + 1]].forEach(o => { if (o) ds.push(Math.atan2(XY[o.k][1] - XY[k][1], XY[o.k][0] - XY[k][0]) * 180 / Math.PI); }); });
+      rightS.concat(labeled).forEach(s => { if (s.v === k) { const a = Math.atan2(XY[s.a.to][1] - XY[k][1], XY[s.a.to][0] - XY[k][0]), b = Math.atan2(XY[s.b.to][1] - XY[k][1], XY[s.b.to][0] - XY[k][0]); ds.push(Math.atan2(Math.sin(a) + Math.sin(b), Math.cos(a) + Math.cos(b)) * 180 / Math.PI); } });
+      const sd = ds.map(d => (d + 360) % 360).sort((a, b) => a - b);
+      let best = 0, bi = 0; sd.forEach((d, n) => { const g = ((sd[(n + 1) % sd.length] - d) + 360) % 360 || 360; if (g > best) { best = g; bi = n; } });
+      const want = (sd[bi] + best / 2) % 360, pick = DIRS8.reduce((x, y) => Math.abs(((y[1] - want + 540) % 360) - 180) < Math.abs(((x[1] - want + 540) % 360) - 180) ? y : x);
+      vl[nm[k]] = [nm[k], pick[0]];
+    });
+    const fig = figSVG({ pts, segs, right, angles, vlabels: vl }, { w: 560, h: 380, wide: true });
+    // questions
+    const allAngles = []; V.forEach(k => rays[k].forEach((a, i) => rays[k].forEach((b, j) => { if (j > i) allAngles.push({ v: k, a, b, m: meas(a, b) }); })));
+    const clear = allAngles.filter(g => g.m <= 75 || g.m >= 105);
+    const kind = m => m === 180 ? 'straight' : m === 90 ? 'right' : m < 90 ? 'acute' : 'obtuse';
+    const T = g => angTex(g.v, g.a, g.b), pool = [];
+    // 1 classify
+    { const r = R.r(), byK = f => clear.filter(f), g = R.pick(r < 0.15 ? byK(x => x.m === 180) : r < 0.32 && byK(x => x.m === 90).length ? byK(x => x.m === 90) : byK(x => x.m !== 180 && x.m !== 90)); const ac = kind(g.m);
+      pool.push(mcPart('cl', `${M(T(g))} is`, [opt('acute', 'Acute'), opt('right', 'Right'), opt('obtuse', 'Obtuse'), opt('straight', 'Straight')], ac, `Look at its size: ${ac === 'right' ? 'its sides are perpendicular (the square marks a right angle)' : ac === 'straight' ? 'its sides point in opposite directions along one line' : ac === 'acute' ? 'it\'s less than 90°' : 'it\'s more than 90° but less than 180°'}.`)); }
+    // 2 which is acute / obtuse
+    { const want = R.pick(['acute', 'obtuse']), good = R.pick(clear.filter(g => kind(g.m) === want && g.m !== 90)), bad = R.shuffle(clear.filter(g => kind(g.m) !== want)).filter((g, n, a) => a.findIndex(h => T(h) === T(g)) === n).slice(0, 3);
+      if (good && bad.length === 3) pool.push(mcPart('wh', `Which angle is ${want}?`, R.shuffle([good, ...bad]).map(g => opt(T(g), M(T(g)))), T(good), want === 'acute' ? 'An acute angle measures less than 90°.' : 'An obtuse angle measures more than 90° but less than 180°.')); }
+    // 3 relationship between two angles
+    { const rel = [], sOther = (s, f) => sectors.filter(t => t.v !== s.v && f(t));
+      const sv = R.pick(sectors); rel.push([sv, vert(sv), 'vertical', 'They\'re across from each other where two lines cross: vertical angles.']);
+      const sl = R.pick(sectors), lp = { v: sl.v, a: sl.b, b: opp(sl.v, sl.a) }; rel.push([sl, lp, 'linear', 'They share a side, and their other sides make a straight line: a linear pair.']);
+      if (s1.m + s2.m === 90) rel.push([s1, s2, 'comp', `${s1.m}° + ${s2.m}° = 90°, so they're complementary.`]);
+      const sn = R.pick(sectors), so = R.pick(sOther(sn, t => t.m + sn.m !== 90 && !(labeled.includes(t) && labeled.includes(sn)))); if (so) rel.push([sn, so, 'none', 'They don\'t share a vertex, and they don\'t add to 90°.']);
+      const [x, y, rv, why] = R.pick(rel);
+      pool.push(mcPart('rel', `${M(T(x))} and ${M(T(y))} are`, [opt('vertical', 'Vertical angles'), opt('linear', 'A linear pair'), opt('comp', 'Complementary'), opt('none', 'None of these')], rv, why)); }
+    // 4 linear-pair partner
+    { const s = R.pick(sectors), good = { v: s.v, a: s.b, b: opp(s.v, s.a) }, vt = vert(s), others = R.shuffle(sectors.filter(t => t.v !== s.v)).slice(0, 2);
+      const ops = [good, vt, ...others].filter((g, n, a) => a.findIndex(h => T(h) === T(g)) === n);
+      if (ops.length === 4) pool.push(mcPart('lp', `Which angle forms a linear pair with ${M(T(s))}?`, R.shuffle(ops).map(g => opt(T(g), M(T(g)))), T(good), v => v === T(vt) ? 'That one is across from it: vertical angles, not a linear pair.' : 'A linear pair shares a side, and the other two sides make a straight line.')); }
+    // 5 a measure from a labeled angle
+    { const s = R.pick(labeled), useV = R.r() < 0.5, g = useV ? vert(s) : { v: s.v, a: s.b, b: opp(s.v, s.a) }, val = useV ? s.m : 180 - s.m;
+      pool.push({ key: 'm', label: `${M('m' + T(g))} =`, hint: 'degrees', kind: 'num', ans: String(val), check: numCheck(val, v => useV ? (v === 180 - s.m ? `It's across from the ${s.m}° angle, so they're vertical angles and equal.` : `${M(T(g))} and the ${s.m}° angle are vertical angles.`) : (v === s.m ? `They aren't vertical angles; they form a linear pair, so they add to 180°.` : `${M(T(g))} and the ${s.m}° angle form a linear pair: 180° − ${s.m}°.`)) }); }
+    // 6 two lines
+    { const lineTex = i => `\\overleftrightarrow{${nm[lines[i].pts[0].k]}${nm[lines[i].pts[lines[i].pts.length - 1].k]}}`, prs = [];
+      for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+        const dd = ((lines[i].d - lines[j].d) % 180 + 180) % 180, meet = V.some(k => P[k].lines.includes(i) && P[k].lines.includes(j));
+        if (dd === 0 && lines[i].par && lines[j].par) prs.push([i, j, 'par', 'The arrow marks show they\'re parallel: they never meet.']);
+        else if (dd === 90 && meet) prs.push([i, j, 'perp', 'The square marks a right angle where they cross, so they\'re perpendicular.']);
+        else if (meet && dd !== 0) prs.push([i, j, 'int', 'They cross, but there\'s no right-angle mark, so they aren\'t perpendicular.']);
+      }
+      const kinds = [...new Set(prs.map(p => p[2]))], kk = R.pick(kinds.includes('par') && R.r() < 0.5 ? ['par'] : kinds), [i, j, v, why] = R.pick(prs.filter(p => p[2] === kk));
+      pool.push(mcPart('ln', `${M(lineTex(i))} and ${M(lineTex(j))} are`, [opt('par', 'Parallel'), opt('perp', 'Perpendicular'), opt('skew', 'Skew'), opt('int', 'Intersecting, not perpendicular')], v, v => v === 'skew' ? 'Skew lines aren\'t in the same plane. Everything here is in one plane.' : why)); }
+    // 7 marked congruent segments
+    if (mid) {
+      const sg = s => `\\overline{${s[0]}${s[1]}}`, good = [nm[mid.a] + nm[mid.m], nm[mid.m] + nm[mid.b]];
+      const len = s => dist2(pts[s[0]], pts[s[1]]), segsAll = segs.filter(s => !s.ticks).map(s => s.a + s.b);
+      const bad = []; for (const a of R.shuffle(segsAll)) { const b = R.pick(segsAll); if (a !== b && Math.abs(len(a) - len(b)) > 0.25 && !bad.some(p => p.includes(a) && p.includes(b))) bad.push([a, b]); if (bad.length === 3) break; }
+      if (bad.length === 3) pool.push(mcPart('cs', 'Which segments are marked congruent?', R.shuffle([good, ...bad]).map(([a, b]) => opt(a + '|' + b, M(sg(a) + ' \\cong ' + sg(b)))), good[0] + '|' + good[1], `Look for matching tick marks. ${nm[mid.m]} is the midpoint of ${M(sg(nm[mid.a] + nm[mid.b]))}.`));
+    }
+    if (pool.length < 6) continue;
     const parts = R.shuffle(pool).slice(0, 6);
     return {
       prompt: 'Use the diagram and the word bank (acute, obtuse, right, straight, linear pair, vertical, complementary, congruent, parallel, perpendicular, skew) to answer each question.',
       graph: fig, parts,
-      hints: ['A square in a corner means a right angle (90°). Matching tick marks mean congruent segments.', 'Vertical angles are across from each other and are equal. A linear pair makes a straight line and adds to 180°. Complementary angles add to 90°.', 'Name an angle with its vertex in the middle, like ∠ICB.'],
+      hints: ['A square in a corner means a right angle (90°). Matching tick marks mean congruent segments. Matching arrows mean parallel lines.', 'Vertical angles are across from each other and are equal. A linear pair makes a straight line and adds to 180°. Complementary angles add to 90°.', 'Name an angle with its vertex in the middle: in ∠ABC the vertex is B.'],
       sol: parts.map(p => `<p>${p.label.replace(/\s*(=|\?)$/, '')}: ${p.kind === 'choice' ? p.options.find(o => o.v === p.ans).html : M(dgr(p.ans))}</p>`).join('')
     };
   }
 }
+const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /* ---------- 3. conditional statements ---------- */
 const CONDS = [
